@@ -4,7 +4,8 @@ import pytest
 import torch
 from manyseg_bench.providers import PROVIDERS, ModelSpec, get_provider
 
-PIXEL = sorted(set(PROVIDERS) - {"timm"})  # timm builds image-level models only
+PIXEL = [pytest.param(n, marks=pytest.mark.fastai) if n == "fastai" else n
+         for n in sorted(set(PROVIDERS) - {"timm"})]  # timm builds image-level models only
 
 
 @pytest.mark.parametrize("name", PIXEL)

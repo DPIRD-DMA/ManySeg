@@ -71,13 +71,13 @@ jobs:
       - if: needs.changes.outputs.run == 'true'
         uses: astral-sh/setup-uv@v6
       # geo: the dataset reader tests skip without it (all its packages ship wheels for every
-      # OS / Python of the matrix); timm: the timm provider
+      # OS / Python of the matrix); timm: the timm provider. Not fastai: the fastai job below.
       - if: needs.changes.outputs.run == 'true'
         name: Install (CPU torch wheels on Linux)
         run: |
           uv venv --python ${{ matrix.python }}
           uv pip install --torch-backend auto \
-            -e "packages/manyseg[test]" -e "packages/manyseg-bench[manyseg,smp,fastai,timm,geo,test]"
+            -e "packages/manyseg[test]" -e "packages/manyseg-bench[manyseg,smp,timm,geo,test]"
       - if: needs.changes.outputs.run == 'true'
         name: Library must install and import without the benchmark
         run: |
@@ -98,6 +98,7 @@ jobs:
     if: github.event_name != 'pull_request'
     env:
       # the trainer integration tests and examples fail, not skip, when a framework is missing
+      # (fastai's tests are deselected here and run in the fastai job)
       MANYSEG_REQUIRE_TRAINERS: "1"
     steps:
       # the frameworks' dependencies plus export files and checkpoints filled the default disk
@@ -108,7 +109,7 @@ jobs:
       - run: |
           uv venv --python 3.12
           uv pip install --torch-backend cpu -e "packages/manyseg[test]" \
-            fastai lightning accelerate torchgeo nbclient ipykernel matplotlib
+            lightning accelerate torchgeo nbclient ipykernel matplotlib
       # The end-to-end vector test needs ManyPred; once its repository is public it has to run
       - name: ManyPred, for the vector pipeline test
         env:
@@ -128,9 +129,35 @@ jobs:
       # heavy tests (Swin compile and export probes, minutes each) run nightly and on demand
       - run: >-
           uv run --no-sync pytest packages/manyseg -n 2 -q --durations=15
-          -m "${{ github.event_name == 'push' && 'slow and not heavy' || 'slow' }}"
+          -m "${{ github.event_name == 'push' && 'slow and not heavy and not fastai' || 'slow and not fastai' }}"
       - if: always()
         run: df -h / /tmp; du -sh /tmp/* 2>/dev/null | sort -h | tail -5
+
+  # Everything that imports fastai (tests marked `fastai`): the bench provider and the
+  # fastai_unet parity test, the trainer integration test and examples/09_fastai.py. One Linux
+  # job, so a fastai release that lags torch breaks this job and not the whole matrix.
+  fastai:
+    needs: changes
+    name: fastai (provider, parity, trainer)
+    runs-on: ubuntu-latest
+    env:
+      MANYSEG_REQUIRE_TRAINERS: "1"  # a missing or broken fastai fails, never skips
+    steps:
+      - if: needs.changes.outputs.run == 'true'
+        uses: actions/checkout@v4
+      - if: needs.changes.outputs.run == 'true'
+        uses: astral-sh/setup-uv@v6
+      # torch<2.16: torch 2.16 removed torch.jit.script, which fastai 2.8.12 imports
+      # (fastai/layers.py). Lift the cap once a fastai release imports on 2.16.
+      - if: needs.changes.outputs.run == 'true'
+        run: |
+          uv venv --python 3.12
+          uv pip install --torch-backend cpu "torch<2.16" \
+            -e "packages/manyseg[test]" -e "packages/manyseg-bench[manyseg,fastai,test]"
+      - if: needs.changes.outputs.run == 'true'
+        run: uv run --no-sync pytest packages/manyseg -n 2 -q -m fastai
+      - if: needs.changes.outputs.run == 'true'
+        run: uv run --no-sync pytest packages/manyseg-bench -n 2 -q -m fastai
 
   lint:
     needs: changes

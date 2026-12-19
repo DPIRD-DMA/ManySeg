@@ -18,7 +18,7 @@ manyseg-bench = { workspace = true }
 [dependency-groups]
 dev = [
     "manyseg[test]",
-    "manyseg-bench[smp,fastai,geo,test]",
+    "manyseg-bench[smp,geo,test]",  # not fastai: it has its own CI job (docs/testing_strategy.md)
     "ruff>=0.6",
     "lightning>=2.4",
     "accelerate>=1.0",
