@@ -35,7 +35,9 @@ def test_example_does_not_import_bench(script):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("script", SCRIPTS, ids=[p.stem for p in SCRIPTS])
+@pytest.mark.parametrize("script", [
+    pytest.param(p, marks=pytest.mark.fastai) if "fastai" in p.stem else p for p in SCRIPTS
+], ids=[p.stem for p in SCRIPTS])
 def test_example_runs(script, tmp_path):
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": "", "TMPDIR": str(tmp_path),
            "HF_HUB_OFFLINE": "1", "OMP_NUM_THREADS": os.environ.get("MANYSEG_TEST_THREADS", "4")}

@@ -75,6 +75,7 @@ markers = [
     "cuda: requires a CUDA device",
     "mps: requires an MPS device",
     "network: downloads pretrained weights",
+    "fastai: needs the fastai library (not in the dev install); CI runs these in its fastai job",
 ]
 addopts = "-m 'not slow and not network' --strict-markers"
 # Delete a passing test's tmp_path when it finishes: the slow tier's export files and

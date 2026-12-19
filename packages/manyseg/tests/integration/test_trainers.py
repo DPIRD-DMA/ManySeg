@@ -76,6 +76,7 @@ def _trainer(L, tmp_path, **kw):
 # fastai
 
 
+@pytest.mark.fastai
 def test_fastai_dict_output_fit_and_get_preds(tmp_path):
     _need("fastai")
     import fastai.callback.schedule  # noqa: F401

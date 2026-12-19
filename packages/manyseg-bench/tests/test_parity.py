@@ -33,6 +33,7 @@ def test_unet_matches_smp_unet(dkw):
     assert flops(ms, x) == flops(smp, x)
 
 
+@pytest.mark.fastai
 @pytest.mark.parametrize("dkw", [{}, {"out_stride": 1}], ids=["default", "out_stride1"])
 def test_fastai_unet_matches_fastai_dynamic_unet(dkw):
     ms = create_model(backbone="resnet34", pretrained=False, decoder="fastai_unet",

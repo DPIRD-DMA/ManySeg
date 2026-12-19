@@ -67,7 +67,8 @@ def test_optimizer_groups_no_decay_on_norm_and_bias():
     assert enc_lrs == {1e-4}
 
 
-@pytest.mark.parametrize("provider", ["manyseg", "smp", "fastai"])
+@pytest.mark.parametrize(
+    "provider", ["manyseg", "smp", pytest.param("fastai", marks=pytest.mark.fastai)])
 def test_training_reduces_loss_on_synthetic(provider):
     torch.manual_seed(0)
     b = get_provider(provider).build(
